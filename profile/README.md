@@ -4,23 +4,25 @@
 
 # Sharbh (`SharbhDev`)
 
-**Sharbh** builds a local-first, pure-Rust **Agentic Development Environment (`ADE`)** and its two companion pillars under the `MIT` license.
+**Sharbh** builds a local-first, pure-Rust **Agentic Development Environment (`ADE`)** and its companion repositories under the `Apache-2.0` license. (`Shulni`'s linked `sn-base` runtime uses `Apache-2.0 WITH LLVM-exception`.)
 
 - **Website:** [https://sharbh.dev](https://sharbh.dev)
 - **Engineering & Research Docs:** [https://sharbhdev.github.io/sharbh/](https://sharbhdev.github.io/sharbh/)
 - **Contact:** `hello@sharbh.dev`
 
-## The Sharbh Trinity
+## The Sharbh Trinity and Platform Repositories
 
 | Repository | Role | Prefix | Focus |
 | :--- | :--- | :--- | :--- |
 | **[`SharbhDev/sharbh`](https://github.com/SharbhDev/sharbh)** | Core ADE | `srx` | Pure-Rust ADE across CLI, TUI, Desktop GUI, Web, Mobile/Tablet, and TV with Cedar policy, OS sandboxing, and local-first orchestration. |
 | **[`SharbhDev/shulni`](https://github.com/SharbhDev/shulni)** | Right Wing (*Dakshinacara*) | `.sn` | Systems and AI-native programming language with explicit types, effects, and static invariants before execution. |
-| **[`SharbhDev/prangri`](https://github.com/SharbhDev/prangri)** | Left Wing (*Vamacara*) | `pg` | Pure-Rust GPU GUI toolkit with hostile-boundary defense and accessible safety capsules across themes. |
+| **[`SharbhDev/prangri`](https://github.com/SharbhDev/prangri)** | Left Wing (*Vamacara*) | `pn` | Pure-Rust GPU GUI toolkit with hostile-boundary defense and accessible safety capsules across themes. |
+| **[`SharbhDev/gateway`](https://github.com/SharbhDev/gateway)** | Model Gateway | `srx` | Optional pure-Rust inference gateway with metered billing, canary health probes, and signed headers. |
+| **[`SharbhDev/hub`](https://github.com/SharbhDev/hub)** | Marketplace Hub | `srx` | Static signed marketplace catalog with TUF/DSSE metadata and deterministic SigV4 presigning. |
 
 ## Core Principles
 
-- **Clean-room pure Rust (`MIT`):** Core runtime code uses permissive dependencies only.
+- **Clean-room pure Rust (`Apache-2.0`):** Core runtime code uses permissive dependencies only and `DCO` 1.1 (`Signed-off-by:`) contributions.
 - **Zero-trust by default:** Enforce Cedar policies, OS sandboxing, and secret redaction across every surface.
 - **Deterministic and verifiable:** Keep builds reproducible and test invariants continuously in CI.
 - **ASD-STE100 Issue 9 documentation:** Write clear, active-voice specs, guides, and error messages.
@@ -28,5 +30,5 @@
 ## Start Here
 
 - Read the **[Product Overview & Interactive Tracks](https://sharbh.dev/learn/)** on `sharbh.dev`.
-- Browse **[460+ Tool Audits & 144 Verified Papers](https://sharbhdev.github.io/sharbh/)** on GitHub Pages.
+- Browse **[640+ Tool Audits & 220+ Verified Papers](https://sharbhdev.github.io/sharbh/)** on GitHub Pages.
 - Review **[Security Policy](https://github.com/SharbhDev/sharbh/blob/main/SECURITY.md)** before reporting vulnerabilities.
