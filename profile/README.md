@@ -8,6 +8,7 @@
 
 - **Website:** [https://sharbh.dev](https://sharbh.dev)
 - **Engineering & Research Docs:** [https://sharbhdev.github.io/sharbh/](https://sharbhdev.github.io/sharbh/)
+- **Investors:** [https://sharbh.dev/investors/](https://sharbh.dev/investors/) ([shulni.dev/investors/](https://shulni.dev/investors/) · [prangri.dev/investors/](https://prangri.dev/investors/))
 - **Contact:** `hello@sharbh.dev`
 
 ## The Sharbh Trinity and Platform Repositories
