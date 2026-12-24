@@ -19,6 +19,7 @@
 | **[`SharbhDev/prangri`](https://github.com/SharbhDev/prangri)** | Left Wing (*Vamacara*) | `pn` | Pure-Rust GPU GUI toolkit with hostile-boundary defense and accessible safety capsules across themes. |
 | **[`SharbhDev/gateway`](https://github.com/SharbhDev/gateway)** | Model Gateway | `srx` | Optional pure-Rust inference gateway with metered billing, canary health probes, and signed headers. |
 | **[`SharbhDev/hub`](https://github.com/SharbhDev/hub)** | Marketplace Hub | `srx` | Static signed marketplace catalog with TUF/DSSE metadata and deterministic SigV4 presigning. |
+| **[`SharbhDev/catalog`](https://github.com/SharbhDev/catalog)** | Artifact Catalog | `srx` | Signed themes, skills, Cedar policies, and evaluation packs across all 6 Trinity origins. |
 
 ## Core Principles
 
@@ -30,5 +31,5 @@
 ## Start Here
 
 - Read the **[Product Overview & Interactive Tracks](https://sharbh.dev/learn/)** on `sharbh.dev`.
-- Browse **[640+ Tool Audits & 220+ Verified Papers](https://sharbhdev.github.io/sharbh/)** on GitHub Pages.
+- Browse **[688+ Tool Audits & 245+ Verified Papers](https://sharbhdev.github.io/sharbh/)** on GitHub Pages.
 - Review **[Security Policy](https://github.com/SharbhDev/sharbh/blob/main/SECURITY.md)** before reporting vulnerabilities.

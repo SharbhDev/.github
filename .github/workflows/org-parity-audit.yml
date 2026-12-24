@@ -1,0 +1,136 @@
+name: org-parity-audit
+
+on:
+  schedule:
+    - cron: "17 4 * * *"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/org-parity-audit.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  audit-org-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Audit sovereignty parity across all public SharbhDev repositories
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          failed=0
+          total=0
+          required_files=(
+            "LICENSE"
+            "LICENSES/Apache-2.0.txt"
+            "NOTICE"
+            "DCO"
+            "TRADEMARKS.md"
+            "SECURITY.md"
+            "REUSE.toml"
+            ".srx/allowed_signers"
+            ".github/CODEOWNERS"
+            ".github/dependabot.yml"
+          )
+
+          {
+            echo "## SharbhDev Organization Sovereignty Parity Audit"
+            echo ""
+            echo "| Repository | License | Required Files (10) | REUSE Globs | SHA-Pinned Actions | Status |"
+            echo "| :--- | :--- | :--- | :--- | :--- | :--- |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          while IFS='|' read -r repo branch license; do
+            [ -z "$repo" ] && continue
+            total=$((total + 1))
+
+            lic_ok="PASS"
+            if [ "$license" != "Apache-2.0" ]; then
+              lic_ok="FAIL ($license)"
+              echo "::error::${repo}: expected license Apache-2.0, got ${license}"
+              failed=1
+            fi
+
+            tree_file="$(mktemp)"
+            gh api "repos/SharbhDev/${repo}/git/trees/${branch}?recursive=1" --jq '.tree[] | select(.type=="blob") | .path' > "$tree_file"
+
+            missing=""
+            for rf in "${required_files[@]}"; do
+              if ! grep -Fxq "$rf" "$tree_file"; then
+                missing="${missing}${missing:+, }${rf}"
+              fi
+            done
+            files_ok="PASS (10/10)"
+            if [ -n "$missing" ]; then
+              files_ok="FAIL (missing: ${missing})"
+              echo "::error::${repo}: missing required files: ${missing}"
+              failed=1
+            fi
+
+            reuse_ok="PASS"
+            if grep -Fxq "REUSE.toml" "$tree_file"; then
+              reuse_content="$(gh api "repos/SharbhDev/${repo}/contents/REUSE.toml?ref=${branch}" --jq '.content | @base64d')"
+              if printf '%s\n' "$reuse_content" | sed 's/#.*//' | grep -Eq '["'\'']\*\*["'\'']'; then
+                reuse_ok="FAIL (bare '**' glob)"
+                echo "::error::${repo}: bare '**' catch-all glob found in REUSE.toml"
+                failed=1
+              fi
+            else
+              reuse_ok="FAIL (missing)"
+            fi
+
+            pins_ok="PASS"
+            unpinned=""
+            while IFS= read -r wf; do
+              [ -z "$wf" ] && continue
+              wf_content="$(gh api "repos/SharbhDev/${repo}/contents/${wf}?ref=${branch}" --jq '.content | @base64d')"
+              while IFS= read -r ref; do
+                [ -z "$ref" ] && continue
+                case "$ref" in
+                  ./*)
+                    continue
+                    ;;
+                esac
+                if ! printf '%s\n' "$ref" | grep -Eq '@[0-9a-f]{40}$'; then
+                  unpinned="${unpinned}${unpinned:+, }${wf}:${ref}"
+                fi
+              done < <(
+                printf '%s\n' "$wf_content" \
+                  | sed 's/#.*//' \
+                  | grep -E '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]*' \
+                  | sed -E 's/^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]*//; s/^["'\'']//; s/["'\''][[:space:]]*$//; s/[[:space:]]+$//'
+              )
+            done < <(grep -E '^\.github/workflows/[^/]+\.(yml|yaml)$' "$tree_file" | sort || true)
+
+            if [ -n "$unpinned" ]; then
+              pins_ok="FAIL (${unpinned})"
+              echo "::error::${repo}: unpinned workflow action(s): ${unpinned}"
+              failed=1
+            fi
+
+            row_status="PASS"
+            if [ "$lic_ok" != "PASS" ] || [ "$files_ok" != "PASS (10/10)" ] || [ "$reuse_ok" != "PASS" ] || [ "$pins_ok" != "PASS" ]; then
+              row_status="FAIL"
+            fi
+
+            echo "| \`SharbhDev/${repo}\` | ${lic_ok} | ${files_ok} | ${reuse_ok} | ${pins_ok} | **${row_status}** |" >> "$GITHUB_STEP_SUMMARY"
+            echo "${repo}: license=${lic_ok} files=${files_ok} reuse=${reuse_ok} pins=${pins_ok} status=${row_status}"
+            rm -f "$tree_file"
+          done < <(gh api --paginate "orgs/SharbhDev/repos?type=public&per_page=100" --jq '.[] | select(.archived == false) | "\(.name)|\(.default_branch)|\(.license.spdx_id // "NONE")"' | sort)
+
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Audited ${total} public non-archived repository(s)." >> "$GITHUB_STEP_SUMMARY"
+          echo "Audited ${total} public non-archived repository(s)."
+          if [ "$total" -eq 0 ]; then
+            echo "::error::No public repositories returned from SharbhDev org API"
+            exit 1
+          fi
+          exit "$failed"
