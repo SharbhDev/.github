@@ -11,6 +11,14 @@
 - **Investors:** [https://sharbh.dev/investors/](https://sharbh.dev/investors/) ([shulni.dev/investors/](https://shulni.dev/investors/) · [prangri.dev/investors/](https://prangri.dev/investors/))
 - **Contact:** `hello@sharbh.dev`
 
+## Presentation Walkthrough
+
+> Informational thesis only — pre-revenue and pre-incorporation at `0.0.1`. Signed release [`pitch-v0.0.1-r5`](https://github.com/SharbhDev/sharbh/releases/tag/pitch-v0.0.1-r5) (`SHA256SUMS` digest `a2999564e6a4`).
+
+https://github.com/user-attachments/assets/2a4a2815-9c7b-4dc9-84e3-d514aa394561
+
+- **Deck & Proofs:** [Web Deck](https://sharbh.dev/investors/) · [PPTX](https://github.com/SharbhDev/sharbh/releases/download/pitch-v0.0.1-r5/sharbh-pitch-0.0.1.pptx) · [PDF](https://github.com/SharbhDev/sharbh/releases/download/pitch-v0.0.1-r5/sharbh-pitch-0.0.1.pdf) · [SHA256SUMS](https://github.com/SharbhDev/sharbh/releases/download/pitch-v0.0.1-r5/SHA256SUMS) · [SHA256SUMS.sig](https://github.com/SharbhDev/sharbh/releases/download/pitch-v0.0.1-r5/SHA256SUMS.sig)
+
 ## The Sharbh Trinity and Platform Repositories
 
 | Repository | Role | Prefix | Focus |
@@ -32,5 +40,5 @@
 ## Start Here
 
 - Read the **[Product Overview & Interactive Tracks](https://sharbh.dev/learn/)** on `sharbh.dev`.
-- Browse **[688+ Tool Audits & 245+ Verified Papers](https://sharbhdev.github.io/sharbh/)** on GitHub Pages.
+- Browse **[768+ Tool Audits & 289+ Verified Papers](https://sharbhdev.github.io/sharbh/)** on GitHub Pages.
 - Review **[Security Policy](https://github.com/SharbhDev/sharbh/blob/main/SECURITY.md)** before reporting vulnerabilities.
