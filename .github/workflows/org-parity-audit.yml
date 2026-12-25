@@ -46,12 +46,25 @@ jobs:
             "AAAAC3NzaC1lZDI1NTE5AAAAIO6oLQQzoAkKedvVeYW6dK36F9UdaPZOJvqZ/GTLkWwu"
             "AAAAC3NzaC1lZDI1NTE5AAAAIGcKMrbhsbiPIB+ldrxoVjnPuZPPqbSfPUMksLO7VSTk"
           )
+          canonical_fps=(
+            "SHA256:WwQ2rJYJd1x9u6KG1Fe/2yxGG1XXIxbY4cH+xewWaSQ"
+            "SHA256:WJJJhe2BpwfB08UfMJWYwkeg7WxATwK17Uess1e0F8A"
+            "SHA256:vvuveqj20Vy/qoFvVnAXWcQRAJhBMaN4GwdG2GHWD3k"
+          )
+          codeowners_paths=(
+            "/LICENSE"
+            "/NOTICE"
+            "/DCO"
+            "/TRADEMARKS.md"
+            "/REUSE.toml"
+            "/.srx/allowed_signers"
+          )
 
           {
             echo "## SharbhDev Organization Sovereignty Parity Audit"
             echo ""
-            echo "| Repository | License | Required Files (10) | REUSE Globs | SHA-Pinned Actions | Workflow Perms | Allowed Signers | Status |"
-            echo "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |"
+            echo "| Repository | License | Required Files (10) | REUSE Globs | SHA-Pinned Actions | Workflow Perms | Allowed Signers | CODEOWNERS | SECURITY.md | Status |"
+            echo "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           while IFS='|' read -r repo branch license; do
@@ -159,13 +172,55 @@ jobs:
               failed=1
             fi
 
+            codeowners_ok="PASS"
+            if grep -Fxq ".github/CODEOWNERS" "$tree_file"; then
+              co_content="$(gh api "repos/SharbhDev/${repo}/contents/.github/CODEOWNERS?ref=${branch}" --jq '.content | @base64d')"
+              co_clean="$(printf '%s\n' "$co_content" | sed 's/#.*//')"
+              co_issues=""
+              for cp in "${codeowners_paths[@]}"; do
+                if ! printf '%s\n' "$co_clean" | grep -Eq "^[[:space:]]*${cp}([[:space:]]+|$)"; then
+                  co_issues="${co_issues}${co_issues:+, }missing-${cp}"
+                fi
+              done
+              if ! printf '%s\n' "$co_clean" | grep -Eq '^[[:space:]]*/\.github/(workflows/)?([[:space:]]+|$)'; then
+                co_issues="${co_issues}${co_issues:+, }missing-/.github/workflows/"
+              fi
+              if [ -n "$co_issues" ]; then
+                codeowners_ok="FAIL (${co_issues})"
+                echo "::error::${repo}: CODEOWNERS drift: ${co_issues}"
+                failed=1
+              fi
+            else
+              codeowners_ok="FAIL (missing)"
+              failed=1
+            fi
+
+            security_ok="PASS"
+            if grep -Fxq "SECURITY.md" "$tree_file"; then
+              sec_content="$(gh api "repos/SharbhDev/${repo}/contents/SECURITY.md?ref=${branch}" --jq '.content | @base64d')"
+              sec_issues=""
+              for fp in "${canonical_fps[@]}"; do
+                if ! printf '%s\n' "$sec_content" | grep -Fq "$fp"; then
+                  sec_issues="${sec_issues}${sec_issues:+, }missing-${fp:7:6}"
+                fi
+              done
+              if [ -n "$sec_issues" ]; then
+                security_ok="FAIL (${sec_issues})"
+                echo "::error::${repo}: SECURITY.md fingerprint drift: ${sec_issues}"
+                failed=1
+              fi
+            else
+              security_ok="FAIL (missing)"
+              failed=1
+            fi
+
             row_status="PASS"
-            if [ "$lic_ok" != "PASS" ] || [ "$files_ok" != "PASS (10/10)" ] || [ "$reuse_ok" != "PASS" ] || [ "$pins_ok" != "PASS" ] || [ "$perms_ok" != "PASS" ] || [ "$signers_ok" != "PASS" ]; then
+            if [ "$lic_ok" != "PASS" ] || [ "$files_ok" != "PASS (10/10)" ] || [ "$reuse_ok" != "PASS" ] || [ "$pins_ok" != "PASS" ] || [ "$perms_ok" != "PASS" ] || [ "$signers_ok" != "PASS" ] || [ "$codeowners_ok" != "PASS" ] || [ "$security_ok" != "PASS" ]; then
               row_status="FAIL"
             fi
 
-            echo "| \`SharbhDev/${repo}\` | ${lic_ok} | ${files_ok} | ${reuse_ok} | ${pins_ok} | ${perms_ok} | ${signers_ok} | **${row_status}** |" >> "$GITHUB_STEP_SUMMARY"
-            echo "${repo}: license=${lic_ok} files=${files_ok} reuse=${reuse_ok} pins=${pins_ok} perms=${perms_ok} signers=${signers_ok} status=${row_status}"
+            echo "| \`SharbhDev/${repo}\` | ${lic_ok} | ${files_ok} | ${reuse_ok} | ${pins_ok} | ${perms_ok} | ${signers_ok} | ${codeowners_ok} | ${security_ok} | **${row_status}** |" >> "$GITHUB_STEP_SUMMARY"
+            echo "${repo}: license=${lic_ok} files=${files_ok} reuse=${reuse_ok} pins=${pins_ok} perms=${perms_ok} signers=${signers_ok} codeowners=${codeowners_ok} security_md=${security_ok} status=${row_status}"
             rm -f "$tree_file"
           done < <(gh api --paginate "orgs/SharbhDev/repos?type=public&per_page=100" --jq '.[] | select(.archived == false) | "\(.name)|\(.default_branch)|\(.license.spdx_id // "NONE")"' | sort)
 
