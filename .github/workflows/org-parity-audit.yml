@@ -40,12 +40,18 @@ jobs:
             ".github/CODEOWNERS"
             ".github/dependabot.yml"
           )
+          retired_key="AAAAC3NzaC1lZDI1NTE5AAAAIFT4YLf2P+HKJipB0rJGdey15CWgiO5mDYHEycHkpEXP"
+          canonical_keys=(
+            "AAAAC3NzaC1lZDI1NTE5AAAAIEho9NXaCEGrhxrVVn6V+h+SkdGWmdD835KFNn+YcHVp"
+            "AAAAC3NzaC1lZDI1NTE5AAAAIO6oLQQzoAkKedvVeYW6dK36F9UdaPZOJvqZ/GTLkWwu"
+            "AAAAC3NzaC1lZDI1NTE5AAAAIGcKMrbhsbiPIB+ldrxoVjnPuZPPqbSfPUMksLO7VSTk"
+          )
 
           {
             echo "## SharbhDev Organization Sovereignty Parity Audit"
             echo ""
-            echo "| Repository | License | Required Files (10) | REUSE Globs | SHA-Pinned Actions | Status |"
-            echo "| :--- | :--- | :--- | :--- | :--- | :--- |"
+            echo "| Repository | License | Required Files (10) | REUSE Globs | SHA-Pinned Actions | Workflow Perms | Allowed Signers | Status |"
+            echo "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           while IFS='|' read -r repo branch license; do
@@ -89,6 +95,8 @@ jobs:
 
             pins_ok="PASS"
             unpinned=""
+            perms_ok="PASS"
+            bad_perms=""
             while IFS= read -r wf; do
               [ -z "$wf" ] && continue
               wf_content="$(gh api "repos/SharbhDev/${repo}/contents/${wf}?ref=${branch}" --jq '.content | @base64d')"
@@ -108,6 +116,13 @@ jobs:
                   | grep -E '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]*' \
                   | sed -E 's/^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]*//; s/^["'\'']//; s/["'\''][[:space:]]*$//; s/[[:space:]]+$//'
               )
+
+              top_perm="$(printf '%s\n' "$wf_content" | sed 's/#.*//' | awk '/^jobs:/{exit} /^permissions:/{flag=1; print; next} flag && /^[a-zA-Z]/{flag=0} flag{print}')"
+              if [ -z "$top_perm" ]; then
+                bad_perms="${bad_perms}${bad_perms:+, }${wf}:missing"
+              elif printf '%s\n' "$top_perm" | grep -Eq ':[[:space:]]*write([[:space:]]|$)'; then
+                bad_perms="${bad_perms}${bad_perms:+, }${wf}:top-write"
+              fi
             done < <(grep -E '^\.github/workflows/[^/]+\.(yml|yaml)$' "$tree_file" | sort || true)
 
             if [ -n "$unpinned" ]; then
@@ -115,14 +130,42 @@ jobs:
               echo "::error::${repo}: unpinned workflow action(s): ${unpinned}"
               failed=1
             fi
+            if [ -n "$bad_perms" ]; then
+              perms_ok="FAIL (${bad_perms})"
+              echo "::error::${repo}: invalid top-level workflow permissions: ${bad_perms}"
+              failed=1
+            fi
+
+            signers_ok="PASS"
+            if grep -Fxq ".srx/allowed_signers" "$tree_file"; then
+              signers_content="$(gh api "repos/SharbhDev/${repo}/contents/.srx/allowed_signers?ref=${branch}" --jq '.content | @base64d')"
+              signers_clean="$(printf '%s\n' "$signers_content" | sed 's/#.*//')"
+              signers_issues=""
+              if printf '%s\n' "$signers_clean" | grep -Fq "$retired_key"; then
+                signers_issues="${signers_issues}${signers_issues:+, }retired-key"
+              fi
+              for ck in "${canonical_keys[@]}"; do
+                if ! printf '%s\n' "$signers_clean" | grep -Fq "$ck"; then
+                  signers_issues="${signers_issues}${signers_issues:+, }missing-${ck: -6}"
+                fi
+              done
+              if [ -n "$signers_issues" ]; then
+                signers_ok="FAIL (${signers_issues})"
+                echo "::error::${repo}: allowed_signers drift: ${signers_issues}"
+                failed=1
+              fi
+            else
+              signers_ok="FAIL (missing)"
+              failed=1
+            fi
 
             row_status="PASS"
-            if [ "$lic_ok" != "PASS" ] || [ "$files_ok" != "PASS (10/10)" ] || [ "$reuse_ok" != "PASS" ] || [ "$pins_ok" != "PASS" ]; then
+            if [ "$lic_ok" != "PASS" ] || [ "$files_ok" != "PASS (10/10)" ] || [ "$reuse_ok" != "PASS" ] || [ "$pins_ok" != "PASS" ] || [ "$perms_ok" != "PASS" ] || [ "$signers_ok" != "PASS" ]; then
               row_status="FAIL"
             fi
 
-            echo "| \`SharbhDev/${repo}\` | ${lic_ok} | ${files_ok} | ${reuse_ok} | ${pins_ok} | **${row_status}** |" >> "$GITHUB_STEP_SUMMARY"
-            echo "${repo}: license=${lic_ok} files=${files_ok} reuse=${reuse_ok} pins=${pins_ok} status=${row_status}"
+            echo "| \`SharbhDev/${repo}\` | ${lic_ok} | ${files_ok} | ${reuse_ok} | ${pins_ok} | ${perms_ok} | ${signers_ok} | **${row_status}** |" >> "$GITHUB_STEP_SUMMARY"
+            echo "${repo}: license=${lic_ok} files=${files_ok} reuse=${reuse_ok} pins=${pins_ok} perms=${perms_ok} signers=${signers_ok} status=${row_status}"
             rm -f "$tree_file"
           done < <(gh api --paginate "orgs/SharbhDev/repos?type=public&per_page=100" --jq '.[] | select(.archived == false) | "\(.name)|\(.default_branch)|\(.license.spdx_id // "NONE")"' | sort)
 
