@@ -38,7 +38,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Verify sovereignty files, REUSE globs, and SHA-pinned actions
+      - name: Verify all 8 sovereignty gates
         shell: bash
         run: |
           set -euo pipefail
@@ -84,7 +84,68 @@ jobs:
                   | grep -E '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]*' \
                   | sed -E 's/^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]*//; s/^["'\'']//; s/["'\''][[:space:]]*$//; s/[[:space:]]+$//'
               )
+
+              top_perm="$(sed 's/#.*//' "$wf" | awk '/^jobs:/{exit} /^permissions:/{flag=1; print; next} flag && /^[a-zA-Z]/{flag=0} flag{print}')"
+              if [ -z "$top_perm" ]; then
+                echo "::error file=${wf}::Missing top-level permissions block"
+                failed=1
+              elif printf '%s\n' "$top_perm" | grep -Eq ':[[:space:]]*write([[:space:]]|$)'; then
+                echo "::error file=${wf}::Top-level write permission forbidden; scope write to individual job"
+                failed=1
+              fi
             done < <(find .github/workflows -maxdepth 1 -type f \( -name '*.yml' -o -name '*.yaml' \) | sort)
+          fi
+
+          retired_key="AAAAC3NzaC1lZDI1NTE5AAAAIFT4YLf2P+HKJipB0rJGdey15CWgiO5mDYHEycHkpEXP"
+          canonical_keys=(
+            "AAAAC3NzaC1lZDI1NTE5AAAAIEho9NXaCEGrhxrVVn6V+h+SkdGWmdD835KFNn+YcHVp"
+            "AAAAC3NzaC1lZDI1NTE5AAAAIO6oLQQzoAkKedvVeYW6dK36F9UdaPZOJvqZ/GTLkWwu"
+            "AAAAC3NzaC1lZDI1NTE5AAAAIGcKMrbhsbiPIB+ldrxoVjnPuZPPqbSfPUMksLO7VSTk"
+          )
+          if [ -f .srx/allowed_signers ]; then
+            if grep -qi 'private key' .srx/allowed_signers; then
+              echo "::error::.srx/allowed_signers must never contain a private key"
+              failed=1
+            fi
+            signers_clean="$(sed 's/#.*//' .srx/allowed_signers)"
+            if printf '%s\n' "$signers_clean" | grep -Fq "$retired_key"; then
+              echo "::error::.srx/allowed_signers contains retired CI signing key"
+              failed=1
+            fi
+            for ck in "${canonical_keys[@]}"; do
+              if ! printf '%s\n' "$signers_clean" | grep -Fq "$ck"; then
+                echo "::error::.srx/allowed_signers missing canonical key ending in ${ck: -6}"
+                failed=1
+              fi
+            done
+          fi
+
+          if [ -f .github/CODEOWNERS ]; then
+            co_clean="$(sed 's/#.*//' .github/CODEOWNERS)"
+            for cp in "/LICENSE" "/NOTICE" "/DCO" "/TRADEMARKS.md" "/REUSE.toml" "/.srx/allowed_signers"; do
+              if ! printf '%s\n' "$co_clean" | grep -Eq "^[[:space:]]*${cp}([[:space:]]+|$)"; then
+                echo "::error::.github/CODEOWNERS missing required path lock: ${cp}"
+                failed=1
+              fi
+            done
+            if ! printf '%s\n' "$co_clean" | grep -Eq '^[[:space:]]*/\.github/(workflows/)?([[:space:]]+|$)'; then
+              echo "::error::.github/CODEOWNERS missing required path lock: /.github/workflows/ or /.github/"
+              failed=1
+            fi
+          fi
+
+          canonical_fps=(
+            "SHA256:WwQ2rJYJd1x9u6KG1Fe/2yxGG1XXIxbY4cH+xewWaSQ"
+            "SHA256:WJJJhe2BpwfB08UfMJWYwkeg7WxATwK17Uess1e0F8A"
+            "SHA256:vvuveqj20Vy/qoFvVnAXWcQRAJhBMaN4GwdG2GHWD3k"
+          )
+          if [ -f SECURITY.md ]; then
+            for fp in "${canonical_fps[@]}"; do
+              if ! grep -Fq "$fp" SECURITY.md; then
+                echo "::error::SECURITY.md missing canonical SSH signing key fingerprint: ${fp}"
+                failed=1
+              fi
+            done
           fi
 
           exit "$failed"
