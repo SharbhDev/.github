@@ -1,4 +1,4 @@
-# Security Policy (SharbhDev/.github)
+# Security Policy (Tantrh/.github)
 
 * **Author:** Sarvex Jatasra (`@sarvex`)
 * **Version:** `0.0.1`
@@ -8,7 +8,7 @@
 ## Report Vulnerabilities
 
 Do not open public issues for security vulnerabilities.
-Send reports to `security@sharbh.dev` or use GitHub Security Advisories for this repository.
+Send reports to `security@tantrh.com` (or `security@sharbh.dev`) or use GitHub Security Advisories for the affected repository.
 
 ## Commit Signing and Provenance
 

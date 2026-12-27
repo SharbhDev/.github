@@ -1,0 +1,147 @@
+# Machine-readable taxonomy for github.com/Tantrh repositories.
+# Upstream benchmark forks retain upstream licenses and are excluded from tantrh.com JSON-LD.
+org: Tantrh
+previous_org: SharbhDev
+canonical_domain: https://tantrh.com
+redirect_domains:
+  - https://tantrh.dev
+  - https://www.tantrh.com
+  - https://www.tantrh.dev
+
+repositories:
+  - name: tantrh
+    tier: company
+    homepage: https://tantrh.com
+    license: Apache-2.0
+    json_ld_include: true
+    description: "Company hub, security posture, and investor thesis for Tantrh (tantrh.com)."
+  - name: .github
+    tier: company
+    homepage: https://tantrh.com
+    license: Apache-2.0
+    json_ld_include: false
+    description: "Organization profile and community health files for Tantrh (tantrh.com)."
+
+  - name: sharbh
+    tier: product
+    maturity: flagship
+    prefix: srx
+    homepage: https://sharbh.dev
+    license: Apache-2.0
+    json_ld_include: true
+    description: "Rust agentic development environment by Tantrh."
+  - name: shulni
+    tier: product
+    maturity: research-track
+    prefix: sn
+    homepage: https://shulni.dev
+    license: Apache-2.0
+    json_ld_include: true
+    description: "Explicit-effect systems and UI programming language by Tantrh."
+  - name: prangri
+    tier: product
+    maturity: research-track
+    prefix: pn
+    homepage: https://prangri.dev
+    license: Apache-2.0
+    json_ld_include: true
+    description: "Security-hardened UI toolkit in Shulni by Tantrh."
+  - name: mandrh
+    tier: product
+    maturity: research-track
+    prefix: mn
+    homepage: https://mandrh.dev
+    license: Apache-2.0
+    json_ld_include: true
+    description: "Capability-isolated agentic operating system research substrate by Tantrh."
+
+  - name: hub
+    tier: platform
+    homepage: https://hub.sharbh.dev
+    license: MIT
+    json_ld_include: false
+  - name: catalog
+    tier: platform
+    homepage: https://hub.sharbh.dev
+    license: Apache-2.0
+    json_ld_include: false
+  - name: gateway
+    tier: platform
+    homepage: https://sharbh.dev
+    license: MIT
+    json_ld_include: false
+  - name: cagebench
+    tier: platform
+    homepage: https://tantrh.github.io/cagebench/
+    is_mirror: false
+    license: Apache-2.0
+    json_ld_include: false
+  - name: homebrew-tap
+    tier: platform
+    homepage: https://sharbh.dev
+    license: Apache-2.0
+    json_ld_include: false
+  - name: scoop-bucket
+    tier: platform
+    homepage: https://sharbh.dev
+    license: Apache-2.0
+    json_ld_include: false
+
+  - name: floem
+    tier: benchmark-fork
+    upstream: lapce/floem
+    homepage: https://lap.dev/floem/
+    json_ld_include: false
+  - name: freya
+    tier: benchmark-fork
+    upstream: freya-rs/freya
+    homepage: https://freyaui.dev
+    json_ld_include: false
+  - name: rune
+    tier: benchmark-fork
+    upstream: anomalyco/rune
+    json_ld_include: false
+  - name: waterui
+    tier: benchmark-fork
+    upstream: water-rs/waterui
+    homepage: https://waterui.dev
+    json_ld_include: false
+  - name: gpui
+    tier: benchmark-fork
+    upstream: zed-industries/gpui
+    homepage: https://gpui.rs/
+    json_ld_include: false
+  - name: xilem
+    tier: benchmark-fork
+    upstream: linebender/xilem
+    json_ld_include: false
+  - name: iced
+    tier: benchmark-fork
+    upstream: iced-rs/iced
+    homepage: https://iced.rs
+    json_ld_include: false
+  - name: blitz
+    tier: benchmark-fork
+    upstream: DioxusLabs/blitz
+    homepage: https://blitz.is
+    json_ld_include: false
+  - name: makepad
+    tier: benchmark-fork
+    upstream: makepad/makepad
+    homepage: http://makepad.dev/
+    json_ld_include: false
+  - name: dioxus
+    tier: benchmark-fork
+    upstream: DioxusLabs/dioxus
+    homepage: https://dioxuslabs.com
+    json_ld_include: false
+  - name: vizia
+    tier: benchmark-fork
+    upstream: vizia/vizia
+    homepage: https://vizia.dev
+    json_ld_include: false
+  - name: Ribir
+    tier: benchmark-fork
+    upstream: RibirX/Ribir
+    homepage: https://ribir.org
+    json_ld_include: false

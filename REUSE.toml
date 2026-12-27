@@ -1,13 +1,13 @@
-# Explicit REUSE 3.3 licensing map for SharbhDev/.github (zero bare '**' catch-all).
+# Explicit REUSE 3.3 licensing map for Tantrh/.github (zero bare '**' catch-all).
 version = 1
-SPDX-PackageName = "sharbh-dotgithub"
+SPDX-PackageName = "tantrh-dotgithub"
 SPDX-PackageSupplier = "Sarvex Jatasra <sarvex.jatasra@gmail.com>"
-SPDX-PackageDownloadLocation = "https://github.com/SharbhDev/.github"
+SPDX-PackageDownloadLocation = "https://github.com/Tantrh/.github"
 
 [[annotations]]
 path = [
   "profile/**",
-  "LICENSE", "LICENSES/**", "NOTICE", "DCO", "TRADEMARKS.md", "SECURITY.md", "REUSE.toml",
+  "LICENSE", "LICENSES/**", "NOTICE", "DCO", "TRADEMARKS.md", "SECURITY.md", "REUSE.toml", "repos.yaml",
   ".github/**", ".srx/**"
 ]
 precedence = "override"
