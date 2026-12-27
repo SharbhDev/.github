@@ -38,6 +38,10 @@ jobs:
             r_catalog: repository(owner: $owner, name: "catalog") { ...RepoFields }
             r_gateway: repository(owner: $owner, name: "gateway") { ...RepoFields }
             r_dotgithub: repository(owner: $owner, name: ".github") { ...RepoFields }
+            r_tantrh: repository(owner: $owner, name: "tantrh") { ...RepoFields }
+            r_cagebench: repository(owner: $owner, name: "cagebench") { ...RepoFields }
+            r_homebrew: repository(owner: $owner, name: "homebrew-tap") { ...RepoFields }
+            r_scoop: repository(owner: $owner, name: "scoop-bucket") { ...RepoFields }
           }
 
           fragment RepoFields on Repository {
@@ -117,7 +121,11 @@ jobs:
                 { key: "r_hub", name: "hub", theme: null },
                 { key: "r_catalog", name: "catalog", theme: null },
                 { key: "r_gateway", name: "gateway", theme: null },
-                { key: "r_dotgithub", name: ".github", theme: null }
+                { key: "r_dotgithub", name: ".github", theme: null },
+                { key: "r_tantrh", name: "tantrh", theme: null },
+                { key: "r_cagebench", name: "cagebench", theme: null },
+                { key: "r_homebrew", name: "homebrew-tap", theme: null },
+                { key: "r_scoop", name: "scoop-bucket", theme: null }
               ]
             | map(
                 . as $spec
