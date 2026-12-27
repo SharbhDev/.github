@@ -17,16 +17,16 @@ Sharbh runs standalone on macOS, Linux, and Windows. It has zero build or runtim
 | **[`Tantrh/tantrh`](https://github.com/Tantrh/tantrh)** | Company | [tantrh.com](https://tantrh.com) | Company hub, security posture, and investor thesis | `Apache-2.0` |
 | **[`Tantrh/sharbh`](https://github.com/Tantrh/sharbh)** | Flagship Product | [sharbh.dev](https://sharbh.dev) | Local-first Rust ADE that isolates code agents and secrets | `Apache-2.0` |
 | **[`Tantrh/shulni`](https://github.com/Tantrh/shulni)** | R&D Track | [shulni.dev](https://shulni.dev) | Explicit-effect systems and UI programming language (ISO C11, WASI 0.3) | `Apache-2.0` (`sn-base`: `+ LLVM-exception`) |
-| **[`Tantrh/prangri`](https://github.com/Tantrh/prangri)** | R&D Track | [prangri.dev](https://prangri.dev) | Security-hardened UI toolkit for SBC, mobile, desktop, web, and TV | `Apache-2.0` |
+| **[`Tantrh/prangri`](https://github.com/Tantrh/prangri)** | R&D Track | [prangri.dev](https://prangri.dev) | Security-hardened Shulni (`.sn`) UI toolkit with 48-state contrast audits for SBC, mobile, desktop, web, and TV | `Apache-2.0` |
 | **[`Tantrh/mandrh`](https://github.com/Tantrh/mandrh)** | R&D Track | [mandrh.dev](https://mandrh.dev) | Optional capability-isolated agentic operating system substrate | `Apache-2.0` |
 
 ## Platform and Packaging Repositories
 
 | Repository | Role | License |
 | :--- | :--- | :--- |
-| **[`Tantrh/hub`](https://github.com/Tantrh/hub)** | Signed TUF and DSSE package catalog for Sharbh (`hub.sharbh.dev`) | `MIT` |
+| **[`Tantrh/hub`](https://github.com/Tantrh/hub)** | Signed TUF and DSSE package catalog for Sharbh (`hub.sharbh.dev`, 8 origins) | `Apache-2.0` |
 | **[`Tantrh/catalog`](https://github.com/Tantrh/catalog)** | Themes, skills, and Cedar policy packs for Sharbh Hub | `Apache-2.0` |
-| **[`Tantrh/gateway`](https://github.com/Tantrh/gateway)** | Blind-streaming pure-Rust inference router | `MIT` |
+| **[`Tantrh/gateway`](https://github.com/Tantrh/gateway)** | Blind-streaming pure-Rust inference router | `Apache-2.0` |
 | **[`Tantrh/cagebench`](https://github.com/Tantrh/cagebench)** | Open benchmark for ADE confinement and MCP security ([docs](https://tantrh.github.io/cagebench/)) | `Apache-2.0` |
 | **[`Tantrh/homebrew-tap`](https://github.com/Tantrh/homebrew-tap)** | Official Homebrew tap for Sharbh | `Apache-2.0` |
 | **[`Tantrh/scoop-bucket`](https://github.com/Tantrh/scoop-bucket)** | Official Scoop bucket for Sharbh on Windows | `Apache-2.0` |
@@ -43,5 +43,6 @@ Sharbh runs standalone on macOS, Linux, and Windows. It has zero build or runtim
 ## Start Here
 
 - Explore **[Sharbh docs and interactive tracks](https://sharbh.dev/learn/)** on `sharbh.dev`.
+- Browse **[956+ tool audits and 434+ verified papers](https://tantrh.github.io/sharbh/)** on GitHub Pages.
 - Read **[Org Security Policy](https://github.com/Tantrh/.github/blob/main/SECURITY.md)** before reporting vulnerabilities.
 - Inspect the machine-readable repository manifest in **[`repos.yaml`](https://github.com/Tantrh/.github/blob/main/repos.yaml)**.

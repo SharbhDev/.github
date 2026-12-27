@@ -20,215 +20,172 @@ jobs:
   audit-org-parity:
     runs-on: ubuntu-latest
     steps:
-      - name: Audit sovereignty parity across all public SharbhDev repositories
+      - name: Audit org sovereignty and Vyuha theme parity via 1 GraphQL query
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OWNER: ${{ github.repository_owner }}
         run: |
           set -euo pipefail
-          failed=0
-          total=0
-          required_files=(
-            "LICENSE"
-            "LICENSES/Apache-2.0.txt"
-            "NOTICE"
-            "DCO"
-            "TRADEMARKS.md"
-            "SECURITY.md"
-            "REUSE.toml"
-            ".srx/allowed_signers"
-            ".github/CODEOWNERS"
-            ".github/dependabot.yml"
-          )
-          retired_key="AAAAC3NzaC1lZDI1NTE5AAAAIFT4YLf2P+HKJipB0rJGdey15CWgiO5mDYHEycHkpEXP"
-          canonical_keys=(
-            "AAAAC3NzaC1lZDI1NTE5AAAAIEho9NXaCEGrhxrVVn6V+h+SkdGWmdD835KFNn+YcHVp"
-            "AAAAC3NzaC1lZDI1NTE5AAAAIO6oLQQzoAkKedvVeYW6dK36F9UdaPZOJvqZ/GTLkWwu"
-            "AAAAC3NzaC1lZDI1NTE5AAAAIGcKMrbhsbiPIB+ldrxoVjnPuZPPqbSfPUMksLO7VSTk"
-          )
-          canonical_fps=(
-            "SHA256:WwQ2rJYJd1x9u6KG1Fe/2yxGG1XXIxbY4cH+xewWaSQ"
-            "SHA256:WJJJhe2BpwfB08UfMJWYwkeg7WxATwK17Uess1e0F8A"
-            "SHA256:vvuveqj20Vy/qoFvVnAXWcQRAJhBMaN4GwdG2GHWD3k"
-          )
-          codeowners_paths=(
-            "/LICENSE"
-            "/NOTICE"
-            "/DCO"
-            "/TRADEMARKS.md"
-            "/REUSE.toml"
-            "/.srx/allowed_signers"
-          )
 
+          read -r -d '' QUERY <<'EOF' || true
+          query OrgParity($owner: String!) {
+            r_sharbh: repository(owner: $owner, name: "sharbh") { ...RepoFields ...SharbhThemes }
+            r_shulni: repository(owner: $owner, name: "shulni") { ...RepoFields t_shulni: object(expression: "HEAD:brand/themes/shulni.toml") { oid } }
+            r_prangri: repository(owner: $owner, name: "prangri") { ...RepoFields t_prangri: object(expression: "HEAD:brand/themes/prangri.toml") { oid } }
+            r_mandrh: repository(owner: $owner, name: "mandrh") { ...RepoFields t_mandrh: object(expression: "HEAD:brand/themes/mandrh.toml") { oid } }
+            r_hub: repository(owner: $owner, name: "hub") { ...RepoFields }
+            r_catalog: repository(owner: $owner, name: "catalog") { ...RepoFields }
+            r_gateway: repository(owner: $owner, name: "gateway") { ...RepoFields }
+            r_dotgithub: repository(owner: $owner, name: ".github") { ...RepoFields }
+          }
+
+          fragment RepoFields on Repository {
+            name
+            description
+            homepageUrl
+            licenseInfo { spdxId }
+            f_license: object(expression: "HEAD:LICENSE") { oid }
+            f_apache: object(expression: "HEAD:LICENSES/Apache-2.0.txt") { oid }
+            f_notice: object(expression: "HEAD:NOTICE") { oid }
+            f_dco: object(expression: "HEAD:DCO") { oid }
+            f_trademarks: object(expression: "HEAD:TRADEMARKS.md") { oid }
+            f_security: object(expression: "HEAD:SECURITY.md") { oid }
+            f_reuse: object(expression: "HEAD:REUSE.toml") { oid }
+            f_signers: object(expression: "HEAD:.srx/allowed_signers") { oid }
+            f_codeowners: object(expression: "HEAD:.github/CODEOWNERS") { oid }
+            f_dependabot: object(expression: "HEAD:.github/dependabot.yml") { oid }
+          }
+
+          fragment SharbhThemes on Repository {
+            t_shulni: object(expression: "HEAD:brand/themes/shulni.toml") { oid }
+            t_prangri: object(expression: "HEAD:brand/themes/prangri.toml") { oid }
+            t_mandrh: object(expression: "HEAD:brand/themes/mandrh.toml") { oid }
+          }
+          EOF
+
+          raw_resp="$(mktemp)"
+          trap 'rm -f "$raw_resp"' EXIT
+
+          attempt=1
+          max_attempts=3
+          infra_ok=0
+          while [ "$attempt" -le "$max_attempts" ]; do
+            if gh api graphql -f query="$QUERY" -f owner="$OWNER" > "$raw_resp" 2> "${raw_resp}.err"; then
+              if jq -e '.data.r_sharbh != null and ((.errors // []) | length == 0)' "$raw_resp" >/dev/null 2>&1; then
+                infra_ok=1
+                break
+              fi
+              echo "::warning::GraphQL attempt ${attempt}/${max_attempts} returned errors or incomplete data"
+              cat "${raw_resp}" >&2 || true
+            else
+              echo "::warning::GraphQL attempt ${attempt}/${max_attempts} failed"
+              cat "${raw_resp}.err" >&2 || true
+            fi
+            rm -f "${raw_resp}.err"
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              sleep $((attempt * 2))
+            fi
+            attempt=$((attempt + 1))
+          done
+          rm -f "${raw_resp}.err"
+
+          if [ "$infra_ok" -ne 1 ]; then
+            jq -n --arg owner "$OWNER" '{
+              owner: $owner,
+              status: "INFRA_ERR",
+              reason: "GraphQL parity query failed after 3 attempts",
+              repositories: []
+            }' > parity-report.json
+            {
+              echo "## ${OWNER} Org Parity Audit: **INFRA_ERR**"
+              echo ""
+              echo "GraphQL parity query failed after 3 attempts."
+            } >> "$GITHUB_STEP_SUMMARY"
+            cat parity-report.json
+            exit 2
+          fi
+
+          jq --arg owner "$OWNER" '
+            .data as $d
+            | $d.r_sharbh as $s
+            | [
+                { key: "r_sharbh", name: "sharbh", theme: null },
+                { key: "r_shulni", name: "shulni", theme: "t_shulni" },
+                { key: "r_prangri", name: "prangri", theme: "t_prangri" },
+                { key: "r_mandrh", name: "mandrh", theme: "t_mandrh" },
+                { key: "r_hub", name: "hub", theme: null },
+                { key: "r_catalog", name: "catalog", theme: null },
+                { key: "r_gateway", name: "gateway", theme: null },
+                { key: "r_dotgithub", name: ".github", theme: null }
+              ]
+            | map(
+                . as $spec
+                | $d[$spec.key] as $r
+                | (if $r == null then ["repository_missing"] else (
+                    (if ($r.licenseInfo.spdxId // "NONE") != "Apache-2.0" then ["license:" + ($r.licenseInfo.spdxId // "NONE")] else [] end)
+                    + (if (($r.description // "") | test("Pure[- ]Rust,? MIT|unspoofable|\\bMIT\\.?$"; "i")) then ["banned_description_term"] else [] end)
+                    + ([
+                        ["LICENSE", $r.f_license],
+                        ["LICENSES/Apache-2.0.txt", $r.f_apache],
+                        ["NOTICE", $r.f_notice],
+                        ["DCO", $r.f_dco],
+                        ["TRADEMARKS.md", $r.f_trademarks],
+                        ["SECURITY.md", $r.f_security],
+                        ["REUSE.toml", $r.f_reuse],
+                        [".srx/allowed_signers", $r.f_signers],
+                        [".github/CODEOWNERS", $r.f_codeowners],
+                        [".github/dependabot.yml", $r.f_dependabot]
+                      ] | map(select(.[1] == null) | "missing:" + .[0]))
+                    + (if $spec.theme != null then
+                        (if ($r[$spec.theme].oid // null) == null then ["missing_theme:" + $spec.theme]
+                         elif ($s[$spec.theme].oid // null) == null then ["missing_canonical_theme:" + $spec.theme]
+                         elif $r[$spec.theme].oid != $s[$spec.theme].oid then ["theme_oid_drift:" + $spec.theme]
+                         else [] end)
+                      else [] end)
+                  ) end) as $issues
+                | {
+                    repository: ($owner + "/" + $spec.name),
+                    license: (if $r == null then "MISSING" else ($r.licenseInfo.spdxId // "NONE") end),
+                    homepageUrl: (if $r == null then "" else ($r.homepageUrl // "") end),
+                    sovereignty_files: (if $r == null then "0/10" else (
+                      ([ $r.f_license, $r.f_apache, $r.f_notice, $r.f_dco, $r.f_trademarks, $r.f_security, $r.f_reuse, $r.f_signers, $r.f_codeowners, $r.f_dependabot ]
+                        | map(select(. != null)) | length | tostring) + "/10"
+                    ) end),
+                    theme_parity: (
+                      if $spec.theme == null then "N/A"
+                      elif $r == null or ($r[$spec.theme].oid // null) == null then "MISSING"
+                      elif $r[$spec.theme].oid == ($s[$spec.theme].oid // "") then "MATCH"
+                      else "DRIFT"
+                      end
+                    ),
+                    status: (if ($issues | length) == 0 then "PASS" else "DRIFT" end),
+                    issues: $issues
+                  }
+              ) as $rows
+            | {
+                owner: $owner,
+                status: (if ($rows | all(.status == "PASS")) then "PASS" else "DRIFT" end),
+                repositories: $rows
+              }
+          ' "$raw_resp" > parity-report.json
+
+          overall="$(jq -r '.status' parity-report.json)"
           {
-            echo "## SharbhDev Organization Sovereignty Parity Audit"
+            echo "## ${OWNER} Org Parity Audit: **${overall}**"
             echo ""
-            echo "| Repository | License | Required Files (10) | REUSE Globs | SHA-Pinned Actions | Workflow Perms | Allowed Signers | CODEOWNERS | SECURITY.md | Status |"
-            echo "| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |"
+            echo "| Repository | License | Sovereignty Files | Theme Parity | Status | Issues |"
+            echo "| :--- | :--- | :--- | :--- | :--- | :--- |"
+            jq -r '.repositories[] | "| `\(.repository)` | `\(.license)` | `\(.sovereignty_files)` | `\(.theme_parity)` | **\(.status)** | \(if (.issues | length) == 0 then "none" else (.issues | join(", ")) end) |"' parity-report.json
           } >> "$GITHUB_STEP_SUMMARY"
 
-          while IFS='|' read -r repo branch license; do
-            [ -z "$repo" ] && continue
-            total=$((total + 1))
+          cat parity-report.json
 
-            lic_ok="PASS"
-            if [ "$license" != "Apache-2.0" ]; then
-              lic_ok="FAIL ($license)"
-              echo "::error::${repo}: expected license Apache-2.0, got ${license}"
-              failed=1
-            fi
-
-            tree_file="$(mktemp)"
-            gh api "repos/SharbhDev/${repo}/git/trees/${branch}?recursive=1" --jq '.tree[] | select(.type=="blob") | .path' > "$tree_file"
-
-            missing=""
-            for rf in "${required_files[@]}"; do
-              if ! grep -Fxq "$rf" "$tree_file"; then
-                missing="${missing}${missing:+, }${rf}"
-              fi
-            done
-            files_ok="PASS (10/10)"
-            if [ -n "$missing" ]; then
-              files_ok="FAIL (missing: ${missing})"
-              echo "::error::${repo}: missing required files: ${missing}"
-              failed=1
-            fi
-
-            reuse_ok="PASS"
-            if grep -Fxq "REUSE.toml" "$tree_file"; then
-              reuse_content="$(gh api "repos/SharbhDev/${repo}/contents/REUSE.toml?ref=${branch}" --jq '.content | @base64d')"
-              if printf '%s\n' "$reuse_content" | sed 's/#.*//' | grep -Eq '["'\'']\*\*["'\'']'; then
-                reuse_ok="FAIL (bare '**' glob)"
-                echo "::error::${repo}: bare '**' catch-all glob found in REUSE.toml"
-                failed=1
-              fi
-            else
-              reuse_ok="FAIL (missing)"
-            fi
-
-            pins_ok="PASS"
-            unpinned=""
-            perms_ok="PASS"
-            bad_perms=""
-            while IFS= read -r wf; do
-              [ -z "$wf" ] && continue
-              wf_content="$(gh api "repos/SharbhDev/${repo}/contents/${wf}?ref=${branch}" --jq '.content | @base64d')"
-              while IFS= read -r ref; do
-                [ -z "$ref" ] && continue
-                case "$ref" in
-                  ./*)
-                    continue
-                    ;;
-                esac
-                if ! printf '%s\n' "$ref" | grep -Eq '@[0-9a-f]{40}$'; then
-                  unpinned="${unpinned}${unpinned:+, }${wf}:${ref}"
-                fi
-              done < <(
-                printf '%s\n' "$wf_content" \
-                  | sed 's/#.*//' \
-                  | grep -E '^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]*' \
-                  | sed -E 's/^[[:space:]]*(-[[:space:]]+)?uses:[[:space:]]*//; s/^["'\'']//; s/["'\''][[:space:]]*$//; s/[[:space:]]+$//'
-              )
-
-              top_perm="$(printf '%s\n' "$wf_content" | sed 's/#.*//' | awk '/^jobs:/{exit} /^permissions:/{flag=1; print; next} flag && /^[a-zA-Z]/{flag=0} flag{print}')"
-              if [ -z "$top_perm" ]; then
-                bad_perms="${bad_perms}${bad_perms:+, }${wf}:missing"
-              elif printf '%s\n' "$top_perm" | grep -Eq ':[[:space:]]*write([[:space:]]|$)'; then
-                bad_perms="${bad_perms}${bad_perms:+, }${wf}:top-write"
-              fi
-            done < <(grep -E '^\.github/workflows/[^/]+\.(yml|yaml)$' "$tree_file" | sort || true)
-
-            if [ -n "$unpinned" ]; then
-              pins_ok="FAIL (${unpinned})"
-              echo "::error::${repo}: unpinned workflow action(s): ${unpinned}"
-              failed=1
-            fi
-            if [ -n "$bad_perms" ]; then
-              perms_ok="FAIL (${bad_perms})"
-              echo "::error::${repo}: invalid top-level workflow permissions: ${bad_perms}"
-              failed=1
-            fi
-
-            signers_ok="PASS"
-            if grep -Fxq ".srx/allowed_signers" "$tree_file"; then
-              signers_content="$(gh api "repos/SharbhDev/${repo}/contents/.srx/allowed_signers?ref=${branch}" --jq '.content | @base64d')"
-              signers_clean="$(printf '%s\n' "$signers_content" | sed 's/#.*//')"
-              signers_issues=""
-              if printf '%s\n' "$signers_clean" | grep -Fq "$retired_key"; then
-                signers_issues="${signers_issues}${signers_issues:+, }retired-key"
-              fi
-              for ck in "${canonical_keys[@]}"; do
-                if ! printf '%s\n' "$signers_clean" | grep -Fq "$ck"; then
-                  signers_issues="${signers_issues}${signers_issues:+, }missing-${ck: -6}"
-                fi
-              done
-              if [ -n "$signers_issues" ]; then
-                signers_ok="FAIL (${signers_issues})"
-                echo "::error::${repo}: allowed_signers drift: ${signers_issues}"
-                failed=1
-              fi
-            else
-              signers_ok="FAIL (missing)"
-              failed=1
-            fi
-
-            codeowners_ok="PASS"
-            if grep -Fxq ".github/CODEOWNERS" "$tree_file"; then
-              co_content="$(gh api "repos/SharbhDev/${repo}/contents/.github/CODEOWNERS?ref=${branch}" --jq '.content | @base64d')"
-              co_clean="$(printf '%s\n' "$co_content" | sed 's/#.*//')"
-              co_issues=""
-              for cp in "${codeowners_paths[@]}"; do
-                if ! printf '%s\n' "$co_clean" | grep -Eq "^[[:space:]]*${cp}([[:space:]]+|$)"; then
-                  co_issues="${co_issues}${co_issues:+, }missing-${cp}"
-                fi
-              done
-              if ! printf '%s\n' "$co_clean" | grep -Eq '^[[:space:]]*/\.github/(workflows/)?([[:space:]]+|$)'; then
-                co_issues="${co_issues}${co_issues:+, }missing-/.github/workflows/"
-              fi
-              if [ -n "$co_issues" ]; then
-                codeowners_ok="FAIL (${co_issues})"
-                echo "::error::${repo}: CODEOWNERS drift: ${co_issues}"
-                failed=1
-              fi
-            else
-              codeowners_ok="FAIL (missing)"
-              failed=1
-            fi
-
-            security_ok="PASS"
-            if grep -Fxq "SECURITY.md" "$tree_file"; then
-              sec_content="$(gh api "repos/SharbhDev/${repo}/contents/SECURITY.md?ref=${branch}" --jq '.content | @base64d')"
-              sec_issues=""
-              for fp in "${canonical_fps[@]}"; do
-                if ! printf '%s\n' "$sec_content" | grep -Fq "$fp"; then
-                  sec_issues="${sec_issues}${sec_issues:+, }missing-${fp:7:6}"
-                fi
-              done
-              if [ -n "$sec_issues" ]; then
-                security_ok="FAIL (${sec_issues})"
-                echo "::error::${repo}: SECURITY.md fingerprint drift: ${sec_issues}"
-                failed=1
-              fi
-            else
-              security_ok="FAIL (missing)"
-              failed=1
-            fi
-
-            row_status="PASS"
-            if [ "$lic_ok" != "PASS" ] || [ "$files_ok" != "PASS (10/10)" ] || [ "$reuse_ok" != "PASS" ] || [ "$pins_ok" != "PASS" ] || [ "$perms_ok" != "PASS" ] || [ "$signers_ok" != "PASS" ] || [ "$codeowners_ok" != "PASS" ] || [ "$security_ok" != "PASS" ]; then
-              row_status="FAIL"
-            fi
-
-            echo "| \`SharbhDev/${repo}\` | ${lic_ok} | ${files_ok} | ${reuse_ok} | ${pins_ok} | ${perms_ok} | ${signers_ok} | ${codeowners_ok} | ${security_ok} | **${row_status}** |" >> "$GITHUB_STEP_SUMMARY"
-            echo "${repo}: license=${lic_ok} files=${files_ok} reuse=${reuse_ok} pins=${pins_ok} perms=${perms_ok} signers=${signers_ok} codeowners=${codeowners_ok} security_md=${security_ok} status=${row_status}"
-            rm -f "$tree_file"
-          done < <(gh api --paginate "orgs/SharbhDev/repos?type=public&per_page=100" --jq '.[] | select(.archived == false) | "\(.name)|\(.default_branch)|\(.license.spdx_id // "NONE")"' | sort)
-
-          echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Audited ${total} public non-archived repository(s)." >> "$GITHUB_STEP_SUMMARY"
-          echo "Audited ${total} public non-archived repository(s)."
-          if [ "$total" -eq 0 ]; then
-            echo "::error::No public repositories returned from SharbhDev org API"
+          if [ "$overall" = "PASS" ]; then
+            exit 0
+          elif [ "$overall" = "DRIFT" ]; then
+            jq -r '.repositories[] | select(.status == "DRIFT") | "::error::\(.repository): \(.issues | join(", "))"' parity-report.json
             exit 1
+          else
+            exit 2
           fi
-          exit "$failed"

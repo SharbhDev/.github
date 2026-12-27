@@ -58,7 +58,7 @@ repositories:
   - name: hub
     tier: platform
     homepage: https://hub.sharbh.dev
-    license: MIT
+    license: Apache-2.0
     json_ld_include: false
   - name: catalog
     tier: platform
@@ -68,7 +68,7 @@ repositories:
   - name: gateway
     tier: platform
     homepage: https://sharbh.dev
-    license: MIT
+    license: Apache-2.0
     json_ld_include: false
   - name: cagebench
     tier: platform
