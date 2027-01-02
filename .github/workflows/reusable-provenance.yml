@@ -28,6 +28,11 @@ on:
         type: string
         default: "80ac0de4458f9e9001fef80c2af2c3b8760d6cf6"
         required: false
+      submodule_paths:
+        description: Space-separated submodule paths to initialize before cargo-deny and surface-ratchet
+        type: string
+        default: ""
+        required: false
 
 permissions:
   contents: read
@@ -198,6 +203,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Initialize requested submodules
+        if: inputs.submodule_paths != ''
+        shell: bash
+        env:
+          SUBMODULE_PATHS: ${{ inputs.submodule_paths }}
+        run: |
+          set -euo pipefail
+          read -r -a paths <<< "$SUBMODULE_PATHS"
+          git submodule update --init -- "${paths[@]}"
+
       - name: Check crate against deny.toml
         uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa # v2
         with:
@@ -214,6 +229,16 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           fetch-depth: 0
+
+      - name: Initialize requested submodules
+        if: inputs.submodule_paths != ''
+        shell: bash
+        env:
+          SUBMODULE_PATHS: ${{ inputs.submodule_paths }}
+        run: |
+          set -euo pipefail
+          read -r -a paths <<< "$SUBMODULE_PATHS"
+          git submodule update --init -- "${paths[@]}"
 
       - name: Validate pinned ratchet ref
         shell: bash
