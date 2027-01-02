@@ -211,6 +211,12 @@ jobs:
         run: |
           set -euo pipefail
           read -r -a paths <<< "$SUBMODULE_PATHS"
+          for p in "${paths[@]}"; do
+            if [ -z "$p" ] || [[ "$p" == -* ]] || [[ "$p" == /* ]] || [[ "$p" == *".."* ]] || ! printf '%s\n' "$p" | grep -Eq '^[A-Za-z0-9._/-]+$'; then
+              echo "::error::Invalid submodule path in submodule_paths: ${p}"
+              exit 1
+            fi
+          done
           git submodule update --init -- "${paths[@]}"
 
       - name: Check crate against deny.toml
@@ -238,6 +244,12 @@ jobs:
         run: |
           set -euo pipefail
           read -r -a paths <<< "$SUBMODULE_PATHS"
+          for p in "${paths[@]}"; do
+            if [ -z "$p" ] || [[ "$p" == -* ]] || [[ "$p" == /* ]] || [[ "$p" == *".."* ]] || ! printf '%s\n' "$p" | grep -Eq '^[A-Za-z0-9._/-]+$'; then
+              echo "::error::Invalid submodule path in submodule_paths: ${p}"
+              exit 1
+            fi
+          done
           git submodule update --init -- "${paths[@]}"
 
       - name: Validate pinned ratchet ref
