@@ -26,7 +26,7 @@ on:
       ratchet_sharbh_ref:
         description: Pinned 40-character Tantrh/sharbh commit SHA for srx-xtask ratchet
         type: string
-        default: "80ac0de4458f9e9001fef80c2af2c3b8760d6cf6"
+        default: "7a0c68dd2a9096d8760938e256c94dd0d759939d"
         required: false
       submodule_paths:
         description: Space-separated submodule paths to initialize before cargo-deny and surface-ratchet
