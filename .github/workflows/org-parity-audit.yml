@@ -59,6 +59,7 @@ jobs:
             f_signers: object(expression: "HEAD:.srx/allowed_signers") { oid }
             f_codeowners: object(expression: "HEAD:.github/CODEOWNERS") { oid }
             f_dependabot: object(expression: "HEAD:.github/dependabot.yml") { oid }
+            f_ratchet: object(expression: "HEAD:.srx/ratchet.toml") { oid }
           }
 
           fragment SharbhThemes on Repository {
@@ -114,18 +115,18 @@ jobs:
             .data as $d
             | $d.r_sharbh as $s
             | [
-                { key: "r_sharbh", name: "sharbh", theme: null },
-                { key: "r_shulni", name: "shulni", theme: "t_shulni" },
-                { key: "r_prangri", name: "prangri", theme: "t_prangri" },
-                { key: "r_mandrh", name: "mandrh", theme: "t_mandrh" },
-                { key: "r_hub", name: "hub", theme: null },
-                { key: "r_catalog", name: "catalog", theme: null },
-                { key: "r_gateway", name: "gateway", theme: null },
-                { key: "r_dotgithub", name: ".github", theme: null },
-                { key: "r_tantrh", name: "tantrh", theme: null },
-                { key: "r_cagebench", name: "cagebench", theme: null },
-                { key: "r_homebrew", name: "homebrew-tap", theme: null },
-                { key: "r_scoop", name: "scoop-bucket", theme: null }
+                { key: "r_sharbh", name: "sharbh", theme: null, ratchet: true },
+                { key: "r_shulni", name: "shulni", theme: "t_shulni", ratchet: true },
+                { key: "r_prangri", name: "prangri", theme: "t_prangri", ratchet: true },
+                { key: "r_mandrh", name: "mandrh", theme: "t_mandrh", ratchet: true },
+                { key: "r_hub", name: "hub", theme: null, ratchet: false },
+                { key: "r_catalog", name: "catalog", theme: null, ratchet: false },
+                { key: "r_gateway", name: "gateway", theme: null, ratchet: false },
+                { key: "r_dotgithub", name: ".github", theme: null, ratchet: false },
+                { key: "r_tantrh", name: "tantrh", theme: null, ratchet: false },
+                { key: "r_cagebench", name: "cagebench", theme: null, ratchet: false },
+                { key: "r_homebrew", name: "homebrew-tap", theme: null, ratchet: false },
+                { key: "r_scoop", name: "scoop-bucket", theme: null, ratchet: false }
               ]
             | map(
                 . as $spec
@@ -145,6 +146,7 @@ jobs:
                         [".github/CODEOWNERS", $r.f_codeowners],
                         [".github/dependabot.yml", $r.f_dependabot]
                       ] | map(select(.[1] == null) | "missing:" + .[0]))
+                    + (if $spec.ratchet and ($r.f_ratchet == null) then ["missing:.srx/ratchet.toml"] else [] end)
                     + (if $spec.theme != null then
                         (if ($r[$spec.theme].oid // null) == null then ["missing_theme:" + $spec.theme]
                          elif ($s[$spec.theme].oid // null) == null then ["missing_canonical_theme:" + $spec.theme]

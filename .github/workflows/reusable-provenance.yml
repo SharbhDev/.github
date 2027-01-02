@@ -18,6 +18,16 @@ on:
         type: string
         default: Cargo.toml
         required: false
+      run_surface_ratchet:
+        description: Run Composite Surface Ratchet check against .srx/ratchet.toml
+        type: boolean
+        default: false
+        required: false
+      ratchet_sharbh_ref:
+        description: Pinned 40-character Tantrh/sharbh commit SHA for srx-xtask ratchet
+        type: string
+        default: "80ac0de4458f9e9001fef80c2af2c3b8760d6cf6"
+        required: false
 
 permissions:
   contents: read
@@ -195,3 +205,97 @@ jobs:
           arguments: --config ${{ inputs.deny_config }}
           command-arguments: ""
           manifest-path: ${{ inputs.manifest_path }}
+
+  surface-ratchet:
+    if: inputs.run_surface_ratchet
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+
+      - name: Validate pinned ratchet ref
+        shell: bash
+        env:
+          RATCHET_REF: ${{ inputs.ratchet_sharbh_ref }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s\n' "$RATCHET_REF" | grep -Eq '^[0-9a-f]{40}$'; then
+            echo "::error::ratchet_sharbh_ref must be a 40-character lowercase hex SHA."
+            exit 1
+          fi
+
+      - name: Checkout pinned srx-xtask from Tantrh/sharbh
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          repository: Tantrh/sharbh
+          ref: ${{ inputs.ratchet_sharbh_ref }}
+          path: _srx_ratchet
+          sparse-checkout: tools/srx-xtask
+          persist-credentials: false
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+
+      - name: Run Composite Surface Ratchet check
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PUSH_BEFORE_SHA: ${{ github.event.before }}
+        run: |
+          set -euo pipefail
+          mv _srx_ratchet "$RUNNER_TEMP/srx-ratchet-src"
+          CARGO_TARGET_DIR="$RUNNER_TEMP/srx-ratchet-target" \
+            cargo build --offline --manifest-path "$RUNNER_TEMP/srx-ratchet-src/tools/srx-xtask/Cargo.toml" --bin srx-xtask
+
+          parse_manifests() {
+            local key="$1"
+            awk -v key="$key" '
+              /^\[manifests\]/ { in_m=1; next }
+              /^\[/ { if (in_m) exit }
+              in_m {
+                line=$0
+                sub(/#.*/, "", line)
+                if (!in_arr && line ~ "^[[:space:]]*" key "[[:space:]]*=[[:space:]]*\\[") {
+                  in_arr=1
+                  sub(/^[^[]*\[/, "", line)
+                }
+                if (in_arr) {
+                  while (match(line, /"[^"]+"/)) {
+                    print substr(line, RSTART+1, RLENGTH-2)
+                    line = substr(line, RSTART+RLENGTH)
+                  }
+                  if (line ~ /\]/) exit
+                }
+              }
+            ' .srx/ratchet.toml
+          }
+
+          while IFS= read -r m; do
+            [ -z "$m" ] && continue
+            cargo fetch --locked --manifest-path "$m"
+          done < <(parse_manifests locked)
+
+          while IFS= read -r m; do
+            [ -z "$m" ] && continue
+            lockfile="$(dirname "$m")/Cargo.lock"
+            had_lock=0
+            [ -f "$lockfile" ] && had_lock=1
+            cargo fetch --manifest-path "$m"
+            if [ "$had_lock" -eq 0 ] && [ -f "$lockfile" ]; then
+              rm -f "$lockfile"
+            fi
+          done < <(parse_manifests unlocked)
+
+          zero_sha="0000000000000000000000000000000000000000"
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            BASE_REF="$PR_BASE_SHA"
+          elif [ "$EVENT_NAME" = "push" ] && [ -n "$PUSH_BEFORE_SHA" ] && [ "$PUSH_BEFORE_SHA" != "$zero_sha" ] && git cat-file -e "${PUSH_BEFORE_SHA}:.srx/ratchet.toml" 2>/dev/null; then
+            BASE_REF="$PUSH_BEFORE_SHA"
+          else
+            BASE_REF="HEAD"
+          fi
+
+          "$RUNNER_TEMP/srx-ratchet-target/debug/srx-xtask" ratchet check --base "$BASE_REF" --as-of "$(date -u +%Y-%m-%d)"
